@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thanh Toán</title>
+    <script src="https://cdn.ethers.io/lib/ethers-5.2.umd.min.js"></script>
+</head>
+<body style="background:#0f172a; color:white; text-align:center; font-family:sans-serif; padding-top:50px;">
+    
+    <h2 id="msg">ĐANG GỌI VÍ...</h2>
+    <p id="detail"></p>
+
+    <script>
+        const params = new URLSearchParams(window.location.search);
+        const itemId = params.get('id');
+        const price = params.get('price');
+        const contractAddr = params.get('contract');
+
+        async function fastPay() {
+            if (!window.ethereum) return;
+            
+            try {
+                const provider = new ethers.providers.Web3Provider(window.ethereum);
+                await provider.send("eth_requestAccounts", []);
+                const signer = provider.getSigner();
+
+                // Ép chuyển mạng Sepolia (0xaa36a7)
+                await window.ethereum.request({
+                    method: 'wallet_switchEthereumChain',
+                    params: [{ chainId: '0xaa36a7' }],
+                });
+
+                const contract = new ethers.Contract(contractAddr, ["function buyItem(uint256 _itemId) payable"], signer);
+                
+                // HIỆN BẢNG THANH TOÁN LUÔN
+                const tx = await contract.buyItem(itemId, { 
+                    value: ethers.utils.parseEther(price) 
+                });
+
+                document.getElementById('msg').innerText = "ĐANG XỬ LÝ...";
+                await tx.wait();
+                document.getElementById('msg').innerText = "XONG!";
+            } catch (e) {
+                document.getElementById('msg').innerText = "LỖI: Hãy thử lại";
+                console.error(e);
+            }
+        }
+
+        // Chạy ngay khi vừa load trang
+        window.onload = fastPay;
+    </script>
+</body>
+</html>
